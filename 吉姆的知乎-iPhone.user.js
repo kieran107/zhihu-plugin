@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         吉姆的知乎 · iPhone Safari
 // @namespace    local.jim.zhihu.iphone
-// @version      1.44
+// @version      1.45
 // @homepageURL  https://github.com/kieran107/zhihu-plugin
 // @supportURL   https://github.com/kieran107/zhihu-plugin/issues
 // @updateURL    https://raw.githubusercontent.com/kieran107/zhihu-plugin/main/%E5%90%89%E5%A7%86%E7%9A%84%E7%9F%A5%E4%B9%8E-iPhone.meta.js
@@ -436,8 +436,17 @@ Changes and attribution: https://github.com/kieran107/zhihu-plugin/blob/main/THI
     const answerImageHeight = (Number(IPHONE_PRESET.script.contentLineHeight) || 31) * IPHONE_PRESET.mobile.answerImageMaxLines;
     fnAppendStyle("JIMI_IPHONE_STYLE", `
       html.jim-iphone { min-width: 0 !important; -webkit-text-size-adjust: 100%; }
-      html.jim-iphone body { min-width: 0 !important; margin: 0; width: 100%; }
-      html.jim-iphone #root { min-width: 0; max-width: 100%; }
+      html.jim-iphone body { box-sizing: border-box; min-width: 0 !important; max-width: 100%; margin: 0 !important; padding: 0 !important; width: 100% !important; }
+      html.jim-iphone #root { box-sizing: border-box; min-width: 0 !important; width: 100% !important; max-width: 100%; margin: 0 !important; padding: 0 !important; }
+      /* 新版桌面外壳会预留侧栏；按内容结构清除整条祖先链的水平偏移。 */
+      html.jim-iphone.jimi-compact-feed #root :is(.Topstory-mainColumn,
+        div:has(.Topstory-mainColumn), main:has(.Topstory-mainColumn), section:has(.Topstory-mainColumn)):not([hidden]):not([style*="display: none"]):not([style*="display:none"]) {
+        box-sizing: border-box !important; display: block !important;
+        min-width: 0 !important; width: 100% !important; max-width: 100% !important;
+        margin-left: 0 !important; margin-right: 0 !important; padding-left: 0 !important; padding-right: 0 !important;
+        left: 0 !important; right: auto !important; transform: none !important; translate: none !important;
+      }
+      ${IPHONE_PRESET.script.hiddenHeader ? `html.jim-iphone :is(.AppHeader, #root [role="banner"], #root header:has(nav), .TopstoryTabs) { display: none !important; }` : ""}
       html.jim-iphone, html.jim-iphone :is(body, #root, .App-main, .AppHeader, .Topstory,
         .Topstory-container, .Topstory-mainColumn, .Topstory-recommend, #TopstoryContent, .ListShortcut) { background: var(--jimi-page-bg) !important; }
       html.jim-iphone :is(.Topstory, .Topstory-container, .Topstory-mainColumn,
@@ -736,8 +745,10 @@ Changes and attribution: https://github.com/kieran107/zhihu-plugin/blob/main/THI
       }
       /* 外壳属于当前正文，上界留出两行；原生按钮仍在 React 原位置，sticky 到文末自然归位。 */
       html.jim-iphone .RichContent:not(.is-collapsed) > .jimi-action-host {
-        position: sticky; bottom: max(12px, env(safe-area-inset-bottom)); z-index: 3;
-        height: 60px; margin: ${Number(IPHONE_PRESET.script.contentLineHeight) * 2}px 0 0; padding: 0; overflow: visible;
+        position: sticky !important; inset: auto !important; bottom: max(12px, env(safe-area-inset-bottom)) !important; z-index: 3 !important;
+        box-sizing: border-box; min-width: 0 !important; width: 100% !important; max-width: 100% !important;
+        height: 60px; margin: ${Number(IPHONE_PRESET.script.contentLineHeight) * 2}px 0 0 !important; padding: 0; overflow: visible;
+        transform: none !important; translate: none !important;
       }
       /* 只压缩发布时间后的留白，保留 sticky 上界的两行高度与槽内 2px 窄边。 */
       html.jim-iphone .RichContent:not(.is-collapsed):has(> .jimi-action-dock) > :is(.ContentItem-time, :has(> .ContentItem-time)) {
@@ -752,7 +763,7 @@ Changes and attribution: https://github.com/kieran107/zhihu-plugin/blob/main/THI
         position: static !important; inset: auto !important; transform: none !important;
         transition: none !important; animation: none !important;
       }
-      html.jim-iphone .AnswerItem > .RichContent:not(.is-collapsed) .ContentItem-actions > :not(.jimi-answer-author):not(.jimi-iphone-collapse):not(:has(.VoteButton)):not(:has(.Zi--Comment, .ZDI--ChatBubbleFill24)),
+      html.jim-iphone .AnswerItem > .RichContent:not(.is-collapsed) .ContentItem-actions > :not(.jimi-answer-author):not(.jimi-iphone-collapse):not(.VoteButton):not(:has(.VoteButton)):not(:has(.Zi--Comment, .ZDI--ChatBubbleFill24)),
       html.jim-iphone .AnswerItem > .RichContent:not(.is-collapsed) .ContentItem-actions .VoteButton--down,
       html.jim-iphone .AnswerItem > .RichContent:not(.is-collapsed) .ContentItem-actions + .Sticky--holder { display: none !important; }
       html.jim-iphone .AnswerItem > .RichContent:not(.is-collapsed) .ContentItem-actions {
@@ -765,13 +776,13 @@ Changes and attribution: https://github.com/kieran107/zhihu-plugin/blob/main/THI
         position: sticky !important; bottom: max(12px, env(safe-area-inset-bottom)) !important; margin-top: ${Number(IPHONE_PRESET.script.contentLineHeight) * 2}px !important;
       }
       html.jim-iphone .AnswerItem > .RichContent:not(.is-collapsed):not(:has(button[data-zop-retract-question="true"])) .ContentItem-actions { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-      html.jim-iphone .AnswerItem > .RichContent:not(.is-collapsed) .ContentItem-actions > :is(.jimi-answer-author, .jimi-iphone-collapse, :has(.VoteButton), :has(.Zi--Comment, .ZDI--ChatBubbleFill24)) {
+      html.jim-iphone .AnswerItem > .RichContent:not(.is-collapsed) .ContentItem-actions > :is(.jimi-answer-author, .jimi-iphone-collapse, .VoteButton:not(.VoteButton--down), :has(.VoteButton), :has(.Zi--Comment, .ZDI--ChatBubbleFill24)) {
         grid-row: 1; box-sizing: border-box; min-width: 0; width: 100%; height: 48px; margin: 0 !important;
         padding: 0 4px; border: 0 !important; border-radius: 12px;
         background: transparent !important; color: var(--jimi-bar-text); box-shadow: none;
         white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
       }
-      html.jim-iphone .AnswerItem .ContentItem-actions > :has(.VoteButton) { grid-column: 2; }
+      html.jim-iphone .AnswerItem .ContentItem-actions > :is(.VoteButton:not(.VoteButton--down), :has(.VoteButton)) { grid-column: 2; }
       html.jim-iphone .AnswerItem .ContentItem-actions > :has(.Zi--Comment, .ZDI--ChatBubbleFill24) { grid-column: 3; }
       html.jim-iphone .AnswerItem .ContentItem-actions > :has(.VoteButton) > span { display: block; height: 100%; }
       html.jim-iphone .AnswerItem .ContentItem-actions :is(.VoteButton:not(.VoteButton--down), button:has(.Zi--Comment, .ZDI--ChatBubbleFill24), .jimi-iphone-collapse) {
@@ -969,7 +980,12 @@ Changes and attribution: https://github.com/kieran107/zhihu-plugin/blob/main/THI
       html.jim-iphone[data-theme] .ProfileHeader-name { display: block; font-size: 26px; font-weight: 650; color: var(--jimi-feed-text); overflow-wrap: anywhere; }
       html.jim-iphone[data-theme] .ProfileHeader-headline { display: block; margin: 6px 0 0; font-size: 16px; line-height: 1.6; color: var(--jimi-feed-muted); white-space: normal; }
       html.jim-iphone[data-theme] .ProfileHeader-headline:empty { display: none; }
-      html.jim-iphone[data-theme] .ProfileHeader-contentBody { font-size: 15px; line-height: 1.65; color: var(--jimi-feed-muted); transition: none !important; }
+      html.jim-iphone[data-theme] .ProfileHeader-contentBody {
+        box-sizing: border-box; width: 100% !important; max-width: 100% !important; min-width: 0;
+        font-size: 15px; line-height: 1.65; color: var(--jimi-feed-muted); transition: none !important;
+      }
+      html.jim-iphone[data-theme] :is(.ProfileHeader-info, .ProfileHeader-detail) { box-sizing: border-box; width: 100% !important; min-width: 0; overflow-wrap: anywhere; }
+      html.jim-iphone[data-theme] .ProfileHeader-contentBody:has(.ProfileHeader-detail:not(.content-leave)) { height: auto !important; }
       html.jim-iphone[data-theme] :is(.ProfileHeader-info, .ProfileHeader-detail) { padding: 10px 0 0 !important; }
       html.jim-iphone[data-theme] .ProfileHeader-detailItem { display: flex; flex-wrap: wrap; gap: 4px 10px; margin-bottom: 10px; }
       html.jim-iphone[data-theme] .ProfileHeader-detailLabel { width: auto; min-width: 60px; color: var(--jimi-feed-muted); }
@@ -1020,7 +1036,8 @@ Changes and attribution: https://github.com/kieran107/zhihu-plugin/blob/main/THI
       html.jim-iphone[data-theme] .Profile-main :is(.Pagination, .EmptyState) { padding: 20px 15px; color: var(--jimi-feed-muted); background: transparent !important; }
       html.jim-iphone[data-theme] .Profile-main .Pagination { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
       html.jim-iphone[data-theme] .Profile-main .Pagination button { min-width: 44px; min-height: 44px; margin: 0; }
-      ${hideSidebars ? `html.jim-iphone :is(.GlobalSideBar, .Topstory-sideBar, .Topstory-container > [data-za-detail-view-path-module="RightSideBar"], .Question-sideColumn,
+      ${hideSidebars ? `html.jim-iphone :is(.GlobalSideBar, .GlobalLeftSideBar, .AppHeader-leftSideBar, .Topstory-leftSideBar,
+        .Topstory-container > [data-za-detail-view-path-module="LeftSideBar"], .Topstory-sideBar, .Topstory-container > [data-za-detail-view-path-module="RightSideBar"], .Question-sideColumn,
         .SearchSideBar, .Profile-sideColumn, .CollectionsDetailPage-sideColumn, .Post-Row-Content-right) { display: none !important; }` : ""}
       ${hideOpenApp ? `html.jim-iphone :is(.OpenInAppButton, .OpenInAppBanner, .DownloadGuide,
         .MobileAppHeader-downloadLink, .AppBanner, .css-rg1dmv, .css-1gapyfo, .css-183aq3r, .css-wfkf2m) { display: none !important; }` : ""}
