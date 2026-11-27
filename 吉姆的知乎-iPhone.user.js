@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         吉姆的知乎 · iPhone Safari
 // @namespace    local.jim.zhihu.iphone
-// @version      1.46
+// @version      1.47
 // @homepageURL  https://github.com/kieran107/zhihu-plugin
 // @supportURL   https://github.com/kieran107/zhihu-plugin/issues
 // @updateURL    https://raw.githubusercontent.com/kieran107/zhihu-plugin/main/%E5%90%89%E5%A7%86%E7%9A%84%E7%9F%A5%E4%B9%8E-iPhone.meta.js
@@ -1037,8 +1037,12 @@ Changes and attribution: https://github.com/kieran107/zhihu-plugin/blob/main/THI
       html.jim-iphone[data-theme] .Profile-main .Pagination { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
       html.jim-iphone[data-theme] .Profile-main .Pagination button { min-width: 44px; min-height: 44px; margin: 0; }
       ${hideSidebars ? `html.jim-iphone :is(.GlobalSideBar, .GlobalLeftSideBar, .AppHeader-leftSideBar, .Topstory-leftSideBar,
-        .Topstory-container > [data-za-detail-view-path-module="LeftSideBar"], .Topstory-sideBar, .Topstory-container > [data-za-detail-view-path-module="RightSideBar"], .Question-sideColumn,
-        .SearchSideBar, .Profile-sideColumn, .CollectionsDetailPage-sideColumn, .Post-Row-Content-right) { display: none !important; }` : ""}
+        [data-za-detail-view-path-module="LeftSideBar"], .Topstory-sideBar, .Topstory-container > [data-za-detail-view-path-module="RightSideBar"], .Question-sideColumn,
+        .SearchSideBar, .Profile-sideColumn, .CollectionsDetailPage-sideColumn, .Post-Row-Content-right) { display: none !important; }
+      /* 隐藏侧栏的空外壳，避免单栏布局被残留的一屏高度顶下去。 */
+      html.jim-iphone #root :is(div, section, aside):has(:is(.GlobalLeftSideBar, .AppHeader-leftSideBar, .Topstory-leftSideBar, [data-za-detail-view-path-module="LeftSideBar"])):not(:has(:is(main, [role="main"], header, [role="banner"], .Topstory, .QuestionPage, #ProfileHeader, .Profile-main, .SearchMain, .Post-content, .CollectionsDetailPage))) {
+        display: none !important;
+      }` : ""}
       ${hideOpenApp ? `html.jim-iphone :is(.OpenInAppButton, .OpenInAppBanner, .DownloadGuide,
         .MobileAppHeader-downloadLink, .AppBanner, .css-rg1dmv, .css-1gapyfo, .css-183aq3r, .css-wfkf2m) { display: none !important; }` : ""}
     `);
