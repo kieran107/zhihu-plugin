@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         吉姆的知乎 · iPhone Safari
 // @namespace    local.jim.zhihu.iphone
-// @version      1.45
+// @version      1.46
 // @homepageURL  https://github.com/kieran107/zhihu-plugin
 // @supportURL   https://github.com/kieran107/zhihu-plugin/issues
 // @updateURL    https://raw.githubusercontent.com/kieran107/zhihu-plugin/main/%E5%90%89%E5%A7%86%E7%9A%84%E7%9F%A5%E4%B9%8E-iPhone.meta.js
@@ -439,8 +439,8 @@ Changes and attribution: https://github.com/kieran107/zhihu-plugin/blob/main/THI
       html.jim-iphone body { box-sizing: border-box; min-width: 0 !important; max-width: 100%; margin: 0 !important; padding: 0 !important; width: 100% !important; }
       html.jim-iphone #root { box-sizing: border-box; min-width: 0 !important; width: 100% !important; max-width: 100%; margin: 0 !important; padding: 0 !important; }
       /* 新版桌面外壳会预留侧栏；按内容结构清除整条祖先链的水平偏移。 */
-      html.jim-iphone.jimi-compact-feed #root :is(.Topstory-mainColumn,
-        div:has(.Topstory-mainColumn), main:has(.Topstory-mainColumn), section:has(.Topstory-mainColumn)):not([hidden]):not([style*="display: none"]):not([style*="display:none"]) {
+      html.jim-iphone.jimi-compact-feed #root :is(.Topstory-mainColumn, .Topstory-recommend,
+        div:has(:is(.Topstory-mainColumn, .Topstory-recommend)), main:has(:is(.Topstory-mainColumn, .Topstory-recommend)), section:has(:is(.Topstory-mainColumn, .Topstory-recommend))):not([hidden]):not([style*="display: none"]):not([style*="display:none"]) {
         box-sizing: border-box !important; display: block !important;
         min-width: 0 !important; width: 100% !important; max-width: 100% !important;
         margin-left: 0 !important; margin-right: 0 !important; padding-left: 0 !important; padding-right: 0 !important;
