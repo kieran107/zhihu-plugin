@@ -53,7 +53,7 @@ for (const [file, hash] of [
 }
 const boot = source.indexOf('  (function() {\n    if (needRedirect()) return;');
 assert.ok(boot > 0);
-const library = source.slice(0, boot) + '\n globalThis.testAPI = { initHTML, myStorage, applyCodePreset, store, answerHasVideo, processingData2, fnAppendStyle, mySize, myBackground, appendHiddenStyle, isDark, onUseThemeDark, isIPhoneLayout, addNotInterestedItem, syncIPhoneCollapseButtons, syncIPhoneExpandedAnswers, updateItemAfterBlock, removeItemAfterBlock, syncIPhoneAnswerIP, formatIPhoneAnswerIP, syncIPhoneAnswerFocus, syncIPhoneAutoCollapse, collapseIPhoneAnswer, changeIPhoneAnswer, trackIPhoneAnswerMotion, trackIPhoneCommentAnswer, blockIPhoneAnswerTextClick, handleIPhoneLinkClick, getPreviewImageSrc, myPreview, cacheIPhoneFeedAuthors, iPhoneFeedAuthors, formatIPhoneFeedVotes, loadIPhoneFeedAvatar, iPhoneFeedBatch, syncIPhoneFeedBatch, shouldStopIPhoneFeedRequest };\n})();';
+const library = source.slice(0, boot) + '\n globalThis.testAPI = { alignIPhoneFeedStart, initHTML, myStorage, applyCodePreset, store, answerHasVideo, processingData2, fnAppendStyle, mySize, myBackground, appendHiddenStyle, isDark, onUseThemeDark, isIPhoneLayout, addNotInterestedItem, syncIPhoneCollapseButtons, syncIPhoneExpandedAnswers, updateItemAfterBlock, removeItemAfterBlock, syncIPhoneAnswerIP, formatIPhoneAnswerIP, syncIPhoneAnswerFocus, syncIPhoneAutoCollapse, collapseIPhoneAnswer, changeIPhoneAnswer, trackIPhoneAnswerMotion, trackIPhoneCommentAnswer, blockIPhoneAnswerTextClick, handleIPhoneLinkClick, getPreviewImageSrc, myPreview, cacheIPhoneFeedAuthors, iPhoneFeedAuthors, formatIPhoneFeedVotes, loadIPhoneFeedAvatar, iPhoneFeedBatch, syncIPhoneFeedBatch, shouldStopIPhoneFeedRequest };\n})();';
 function load(userAgent, maxTouchPoints, screenWidth, screenHeight, documentMock = {}, globals = {}) {
   const local = new Map();
   const gm = new Map();
@@ -76,6 +76,43 @@ function load(userAgent, maxTouchPoints, screenWidth, screenHeight, documentMock
   assert.equal(api.isIPhoneLayout, true);
   assert.equal(load('Macintosh Safari', 0, 1440, 900).isIPhoneLayout, false);
   assert.equal(load('iPhone Safari', 5, 874, 402).isIPhoneLayout, true); // landscape
+  // Initial alignment follows the subtitle, including an unknown native spacer above the list.
+  const startWindow = { scrollY: 0, addEventListener() {} };
+  const startAPI = load('iPhone Safari', 5, 402, 874, {}, { window: startWindow });
+  const start = { top: 1240, subtitleBottom: 213, offset: 0, writes: 0, expanded: false };
+  const first = { getBoundingClientRect: () => ({ top: start.top + start.offset, height: 200 }) };
+  const feedRoot = {
+    previousElementSibling: { querySelector: () => ({ getBoundingClientRect: () => ({ bottom: start.subtitleBottom }) }) },
+    querySelector: () => start.expanded ? {} : null,
+    querySelectorAll: () => [{ getBoundingClientRect: () => ({ top: 0, height: 0 }) }, first],
+    style: {
+      getPropertyValue: () => String(start.offset),
+      setProperty(name, value) {
+        assert.equal(name, '--jimi-feed-start-offset');
+        start.offset = parseFloat(value); start.writes++;
+      }
+    }
+  };
+  startAPI.alignIPhoneFeedStart(feedRoot);
+  assert.equal(first.getBoundingClientRect().top - start.subtitleBottom, 18);
+  startAPI.alignIPhoneFeedStart(feedRoot);
+  assert.equal(start.writes, 1, 'Stable layout must not repeatedly mutate the list');
+  start.top += 480; // A later native layout update at the top can be corrected too.
+  startAPI.alignIPhoneFeedStart(feedRoot);
+  assert.equal(first.getBoundingClientRect().top - start.subtitleBottom, 18);
+  startWindow.scrollY = 300;
+  start.top += 100;
+  startAPI.alignIPhoneFeedStart(feedRoot);
+  assert.equal(start.writes, 2, 'Never reposition a page that is already being read');
+  startWindow.scrollY = 0; start.expanded = true;
+  startAPI.alignIPhoneFeedStart(feedRoot);
+  assert.equal(start.writes, 2, 'Expanded answers retain their reading position');
+  start.expanded = false; start.top = 100;
+  startAPI.alignIPhoneFeedStart(feedRoot);
+  assert.equal(first.getBoundingClientRect().top - start.subtitleBottom, 18, 'Too-high cards also clear the subtitle');
+  feedRoot.previousElementSibling = null;
+  startAPI.alignIPhoneFeedStart(feedRoot);
+  startAPI.alignIPhoneFeedStart(null);
   // Preserve the original document: native new-tab default survives, site click routing does not.
   assert.equal(preset.mobile.openInternalLinksInSameTab, false);
   const readingLocation = new URL('https://www.zhihu.com/question/123?sort=default');
@@ -630,5 +667,5 @@ function load(userAgent, maxTouchPoints, screenWidth, screenHeight, documentMock
   batchAPI.syncIPhoneFeedBatch();
   assert.equal(batchAPI.iPhoneFeedBatch.full, false);
   assert.equal(batchAPI.shouldStopIPhoneFeedRequest(nextFeed), false);
-  console.log('PASS: syntax, Markdown sync, local original hashes when present, release metadata and version migration, no settings UI, automatic light/dark theme, phone detection, preset priority, persistence, bounded native toolbar, dock-before-comments, armed auto-collapse boundaries and comment guards, cancellable answer transitions and reduced-motion native clicks, collapse, single-answer focus and linked comment dismissal, avatars, Safari fetch, filtered 10-item cap, no bottom refresh code, expanded author footer, plain-text click protection, original-image selection, native new-tab navigation guards and answer IP beneath its date');
+  console.log('PASS: initial feed alignment and reading-position guards, syntax, Markdown sync, local original hashes when present, release metadata and version migration, no settings UI, automatic light/dark theme, phone detection, preset priority, persistence, bounded native toolbar, dock-before-comments, armed auto-collapse boundaries and comment guards, cancellable answer transitions and reduced-motion native clicks, collapse, single-answer focus and linked comment dismissal, avatars, Safari fetch, filtered 10-item cap, no bottom refresh code, expanded author footer, plain-text click protection, original-image selection, native new-tab navigation guards and answer IP beneath its date');
 })().catch(error => { console.error(error); process.exitCode = 1; });

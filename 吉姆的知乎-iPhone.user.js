@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         吉姆的知乎 · iPhone Safari
 // @namespace    local.jim.zhihu.iphone
-// @version      1.47
+// @version      1.48
 // @homepageURL  https://github.com/kieran107/zhihu-plugin
 // @supportURL   https://github.com/kieran107/zhihu-plugin/issues
 // @updateURL    https://raw.githubusercontent.com/kieran107/zhihu-plugin/main/%E5%90%89%E5%A7%86%E7%9A%84%E7%9F%A5%E4%B9%8E-iPhone.meta.js
@@ -445,6 +445,11 @@ Changes and attribution: https://github.com/kieran107/zhihu-plugin/blob/main/THI
         min-width: 0 !important; width: 100% !important; max-width: 100% !important;
         margin-left: 0 !important; margin-right: 0 !important; padding-left: 0 !important; padding-right: 0 !important;
         left: 0 !important; right: auto !important; transform: none !important; translate: none !important;
+      }
+      /* 首卡按印字的实际位置校准；只改列表流内间距，不固定卡片或滚动页面。 */
+      html.jim-iphone.jimi-compact-feed #root .Topstory-recommend {
+        position: relative !important; top: auto !important; bottom: auto !important;
+        margin-top: var(--jimi-feed-start-offset, 0px) !important;
       }
       ${IPHONE_PRESET.script.hiddenHeader ? `html.jim-iphone :is(.AppHeader, #root [role="banner"], #root header:has(nav), .TopstoryTabs) { display: none !important; }` : ""}
       html.jim-iphone, html.jim-iphone :is(body, #root, .App-main, .AppHeader, .Topstory,
@@ -1127,6 +1132,17 @@ Changes and attribution: https://github.com/kieran107/zhihu-plugin/blob/main/THI
     iPhoneAvatarObserver.observe(content);
     iPhoneAvatarTargets.add(content);
   };
+  var alignIPhoneFeedStart = (root) => {
+    if (!root || window.scrollY > 1 || iPhoneAnswerMotion || root.querySelector('.AnswerItem > .RichContent:not(.is-collapsed)')) return;
+    const tagline = root.previousElementSibling?.querySelector('.jimi-feed-tagline');
+    if (!tagline) return;
+    const first = [...root.querySelectorAll('.TopstoryItem')].find(item => item.getBoundingClientRect().height > 0);
+    if (!first) return;
+    const gap = first.getBoundingClientRect().top - tagline.getBoundingClientRect().bottom;
+    if (Math.abs(gap - 18) <= 1) return;
+    const offset = parseFloat(root.style.getPropertyValue('--jimi-feed-start-offset')) || 0;
+    root.style.setProperty('--jimi-feed-start-offset', `${offset + 18 - gap}px`);
+  };
   var iPhoneFeedMetadataObserver;
   var syncIPhoneFeed = () => {
     if (!isIPhoneLayout || !IPHONE_PRESET.mobile.compactFeed) return;
@@ -1200,6 +1216,7 @@ Changes and attribution: https://github.com/kieran107/zhihu-plugin/blob/main/THI
       if (item.closest('.Profile-main')) item.classList.add("jimi-profile-item");
       if (!avatar) observeIPhoneFeedAvatar(content);
     }
+    alignIPhoneFeedStart(root);
   };
 
   var blockIPhoneAnswerTextClick = (event) => {
